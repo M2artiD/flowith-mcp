@@ -1,64 +1,103 @@
-# Canvas Cowork
+# Flowith MCP
 
-Generate images and videos on [Flowith](https://flowith.io)'s spatial canvas from the CLI — **headless** (plain HTTP, for agents and pipelines) or **live** (a cursor on the canvas the user watches). Create canvases, read results, recall past work, manage nodes.
+A stdio MCP server that lets AI agents use Flowith Canvas for text, image, and video generation, canvas retrieval, file transfer, and recoverable asynchronous jobs.
 
-## Install
+The server is designed for MCP clients such as Claude Code, Codex, Zcode, and other agent harnesses. An agent sends structured tool calls to this server. The server then uses the Flowith CLI and HTTP APIs to perform authenticated operations.
+
+## What agents can do
+
+- Generate text, images, and videos.
+- Create, list, search, read, and recall canvas content.
+- Upload local reference files and download completed results.
+- Inspect models, credits, session state, and job receipts.
+- Resume status checks after a disconnected or interrupted generation request.
+
+The canvas is the execution and storage context for these operations. This project provides an agent-facing MCP interface for Flowith capabilities.
+
+## Quick start
+
+### Requirements
+
+- A [Flowith](https://flowith.io) account.
+- [Bun](https://bun.sh) 1.4 or newer.
+- An MCP client that supports local stdio servers.
+
+Install dependencies:
 
 ```bash
-npx skills add flowith-ai/canvas-cowork
+bun install
 ```
 
-## What It Does
+Authorize Flowith once through the explicit login tool. Routine MCP calls run without opening a browser.
 
-- **Generate** images and videos directly — every model parameter (ratio, size, quality, duration, resolution, audio, start/end frames, Seedance image/video/audio references), no browser needed
-- **Upload** images, video, audio, PDFs
-- **Read** results back — images as markdown, video as links, nodes from the database
-- **Recall** past work across all canvases with semantic search
-- **Live mode**: a cursor on the canvas, `submit` through the composer, batch submits, comments, Agent Neo
+### Claude Code
 
-## Quick Start
+Copy `.mcp.json.example` to `.mcp.json` in the repository root. The local file is ignored by Git.
 
-```bash
-S=scripts/index.ts
-bun $S --bot claude-code login                      # once: opens Flowith, log in
+The example configuration starts:
 
-bun $S --bot claude-code gen video "a red roadster on a coastal road at sunset"
-# → {"type":"result","data":{"status":"finished","url":"https://vg.flowith.net/....mp4", "model":"seedance-2.0-fast", ...}}
-bun $S --bot claude-code gen video "..." --model best --resolution 1080p --duration 10   # seedance-2.5
-
-bun $S --bot claude-code gen image "a golden retriever in a wheat field" --ratio 16:9 --size 2K   # gpt-image-2.5-flare
-bun $S --bot claude-code gen text "Summarise the three films above" --follow <nodeId>          # Claude Opus 5.5, with the thread as history
-bun $S --bot claude-code gen image "apple" "pear" "lemon" --json --out ./fruit/              # batch → one array, files saved
-
-bun $S --bot claude-code models video               # compact table with ratios, durations, resolutions, credits
-bun $S --bot claude-code models --aliases           # what best / fast resolve to (override in ~/.flowith/defaults.json)
-
-# Seedance 2.x: reference audio / video / images
-bun $S --bot claude-code gen video "the orb pulses to audio1, palette of image1" \
-  --model seedance-2.5 --ref ./beat.wav --ref ./palette.png --duration 5
-
-# Live mode (a Flowith tab open): many at once, with a cursor the user sees
-bun $S --bot claude-code create-canvas "Dog Artwork"
-bun $S --bot claude-code submit-batch --mode image --models gemini-3.1-flash-image "husky" "corgi" "poodle"
-bun $S --bot claude-code read-db --full
+```json
+{
+  "mcpServers": {
+    "flowith": {
+      "type": "stdio",
+      "command": "bun",
+      "args": ["mcp-server.mjs"],
+      "env": {
+        "FLOWITH_BOT": "claude-code"
+      }
+    }
+  }
+}
 ```
 
-## Requirements
+### Other MCP clients
 
-- A [Flowith](https://flowith.io) account (log in once through the browser handshake)
-- [Bun](https://bun.sh) — or call the HTTP API directly, see [references/api.md](./references/api.md)
+Use the same stdio command and arguments:
+
+```text
+command: bun
+args: mcp-server.mjs
+```
+
+Set `FLOWITH_BOT` to the client identity when the harness supports environment variables. `codex-config.toml.example` contains a Codex example.
+
+## Tool groups
+
+| Group | Tools |
+| --- | --- |
+| Session | `flowith_status`, `flowith_login`, `flowith_whoami` |
+| Catalogue | `flowith_models`, `flowith_credits` |
+| Canvas | `flowith_list_canvases`, `flowith_create_canvas`, `flowith_search_canvases`, `flowith_read_canvas`, `flowith_recall`, `flowith_read_node` |
+| Generation | `flowith_generate`, `flowith_generate_async`, `flowith_get_result` |
+| Files | `flowith_upload`, `flowith_download_result` |
+| Recovery | `flowith_list_jobs`, `flowith_job_result` |
+
+The server exposes 18 tools and does not expose MCP prompts.
+
+## Generation and recovery
+
+Asynchronous generation returns stable node and canvas identifiers. A client can query the same node with `flowith_get_result` after a local timeout or process restart.
+
+Local job receipts record the minimum metadata needed to recover a request. Receipts do not store access tokens, full prompts, or model responses. An uncertain submission is reported as `SUBMISSION_UNKNOWN`, and the server does not automatically submit a duplicate paid request.
 
 ## Documentation
 
-- [SKILL.md](./SKILL.md) — full command reference and how an agent should work on the canvas
-- [references/api.md](./references/api.md) — raw HTTP recipes (models, upload, image/video generation, polling)
-- [references/troubleshooting.md](./references/troubleshooting.md) — error codes and fixes
+- [README-MCP.md](./README-MCP.md) contains the detailed MCP behavior and verification notes.
+- [SKILL.md](./SKILL.md) contains the full command and agent reference.
+- [references/api.md](./references/api.md) contains the underlying HTTP recipes.
+- [references/cli.md](./references/cli.md) contains the upstream CLI command reference.
+- [references/troubleshooting.md](./references/troubleshooting.md) contains error codes and recovery steps.
 
 ## Development
 
+Run the offline regression suite:
+
 ```bash
-bun test scripts/__tests__      # request builders, model validation, layout — no network
+bun run test
 ```
+
+The tests use mocks and temporary directories. They do not consume Flowith credits.
 
 ## License
 
