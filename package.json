@@ -1,0 +1,20 @@
+{
+  "name": "flowith-mcp",
+  "module": "mcp-server.mjs",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "bun mcp-server.mjs",
+    "test": "bun test scripts/lib/session-policy.test.ts tests/generation-recovery.test.ts tests/job-receipts.test.ts tests/canvas-pagination.test.ts && node --test tests/mcp-core.test.mjs && node test-mcp.mjs"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

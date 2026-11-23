@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "flowith": {
+      "type": "stdio",
+      "command": "bun",
+      "args": ["mcp-server.mjs"],
+      "env": {
+        "FLOWITH_BOT": "claude-code"
+      }
+    }
+  }
+}

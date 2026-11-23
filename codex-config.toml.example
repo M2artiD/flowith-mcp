@@ -1,0 +1,10 @@
+# Merge this section into %USERPROFILE%\.codex\config.toml if you want
+# to configure Codex manually. This file is an example, not auto-installed.
+
+[mcp_servers.flowith]
+command = "bun"
+args = ["mcp-server.mjs"]
+enabled = true
+
+[mcp_servers.flowith.env]
+FLOWITH_BOT = "codex"
